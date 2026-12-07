@@ -35,6 +35,7 @@ h1{font-family:var(--f-display);font-size:34px;line-height:1;margin:0;letter-spa
 .stage-bar .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .hero-pill{align-self:flex-start;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .cap{width:100%;text-align:center}
+.hard{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;cursor:pointer}.hard input{margin-top:3px;accent-color:var(--accent)}.hardnote{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
 .pill{border:1px solid var(--line);padding:1px 8px;border-radius:99px;background:var(--surface)}
 .canvas-wrap{position:relative;line-height:0;background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .canvas-wrap canvas{display:block;width:100%;height:auto}
@@ -140,6 +141,8 @@ ul.chk input:checked + span{color:var(--muted);text-decoration:line-through}
           <label><input type="radio" name="fmt" value="jpg" checked><span>JPG (liviano)</span></label>
           <label><input type="radio" name="fmt" value="png"><span>PNG (sin pérdida)</span></label>
         </div>
+        <label class="hard"><input type="checkbox" id="hard"><span><b>Modo reforzado</b> · reduce la huella de tu cámara</span></label>
+        <p class="hardnote">Al exportar, reduce un poco la foto, recorta unos píxeles de los bordes y agrega un grano muy fino. Así es más difícil vincularla con el sensor de tu cámara. No cambia lo que se ve en la imagen (fondos, ropa, tatuajes) ni garantiza el anonimato por sí solo. La foto pierde algo de nitidez.</p>
         <div class="row" style="margin-top:12px">
           <button class="btn primary" id="export" type="button">Exportar foto limpia</button>
           <button class="btn" id="copy" type="button" disabled>Copiar</button>
@@ -388,9 +391,20 @@ ul.chk input:checked + span{color:var(--muted);text-decoration:line-through}
 
   /* ---------- exportar ---------- */
   function resultInvalid(){resultBlob=null;$('#copy').disabled=true;$('#result').hidden=true}
+  function outCanvas(){
+    if(!$('#hard').checked)return work;
+    var r=function(n){return Math.floor(Math.random()*(n+1))},sc=.86+Math.random()*.04,
+        cl=r(3),ct=r(3),cr=r(3),cb=r(3),sw=work.width-cl-cr,sh=work.height-ct-cb,
+        w=Math.max(16,Math.round(sw*sc)),h=Math.max(16,Math.round(sh*sc)),c=mk(w,h),x=c.getContext('2d');
+    x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(work,cl,ct,sw,sh,0,0,w,h);
+    var d=x.getImageData(0,0,w,h),a=d.data,i,n;
+    for(i=0;i<a.length;i+=4){n=(Math.random()+Math.random()+Math.random()-1.5)*5;a[i]+=n+(Math.random()-.5)*2;a[i+1]+=n+(Math.random()-.5)*2;a[i+2]+=n+(Math.random()-.5)*2}
+    x.putImageData(d,0,0);return c;
+  }
+  $('#hard').addEventListener('change',resultInvalid);
   $('#export').addEventListener('click',function(){
     var type=fmt==='png'?'image/png':'image/jpeg';
-    work.toBlob(function(b){
+    outCanvas().toBlob(function(b){
       if(!b){status('No pude exportar la imagen.','bad');return}
       resultBlob=b;$('#copy').disabled=false;
       var url=URL.createObjectURL(b);$('#resultImg').src=url;$('#result').hidden=false;
@@ -399,7 +413,7 @@ ul.chk input:checked + span{color:var(--muted);text-decoration:line-through}
     },type,.92);
   });
   $('#copy').addEventListener('click',function(){
-    work.toBlob(function(b){
+    outCanvas().toBlob(function(b){
       try{
         navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){status('Imagen copiada.','good')},function(){status('Tu navegador no dejó copiar. Guarda la imagen de abajo.')});
       }catch(e){status('Tu navegador no dejó copiar. Guarda la imagen de abajo.')}
