@@ -1,0 +1,2 @@
+Sube TODO el contenido de esta carpeta a la raiz del repositorio de la web (index.html, sw.js, manifest.webmanifest, carpeta icons).
+Detector de rostros: crea ademas fa/dist/face-api.js y fa/model/ con los 4 archivos del modelo (ver instrucciones en el chat).
